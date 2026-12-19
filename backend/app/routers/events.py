@@ -8,6 +8,7 @@ from app.models.user import User
 from app.schemas.event import EventCreate, EventUpdate, EventOut, AddSeatsRequest
 from app.schemas.booking import BookRequest, BookingOut
 from app.services import event_service, booking_service
+from fastapi import Header
 
 router = APIRouter(prefix="/api/events", tags=["Events"])
 
@@ -38,6 +39,22 @@ def delete_event(event_id: int, db: Session = Depends(get_db), _: User = Depends
 def add_seats(event_id: int, payload: AddSeatsRequest, db: Session = Depends(get_db), _: User = Depends(require_admin)):
     return event_service.add_seats(db, event_id, payload.seats)
 
-@router.post("/{event_id}/book", response_model=BookingOut, status_code=status.HTTP_201_CREATED)
-def book_event(event_id: int, payload: BookRequest, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
-    return booking_service.book_tickets(db, user.id, event_id, payload.tickets)
+@router.post(
+    "/{event_id}/book",
+    response_model=BookingOut,
+    status_code=status.HTTP_201_CREATED
+)
+def book_event(
+    event_id: int,
+    payload: BookRequest,
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+    idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
+):
+    return booking_service.book_tickets(
+        db,
+        user.id,
+        event_id,
+        payload.tickets,
+        idempotency_key,
+    )

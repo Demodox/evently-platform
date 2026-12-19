@@ -110,3 +110,86 @@ def test_cannot_cancel_booking_after_event_starts(
     assert booking.status == "confirmed"
     assert event.available_seats == 9
 
+
+def test_idempotent_booking_retry_returns_existing_booking(
+    client, user_token, event, db_session
+):
+    headers = {
+        "Authorization": f"Bearer {user_token}",
+        "Idempotency-Key": "booking-request-001",
+    }
+
+    # First request creates the booking.
+    first_response = client.post(
+        f"/api/events/{event.id}/book",
+        headers=headers,
+        json={"tickets": 2},
+    )
+
+    assert first_response.status_code == 201
+    first_booking = first_response.json()
+
+    # Retry with the same key and same details.
+    retry_response = client.post(
+        f"/api/events/{event.id}/book",
+        headers=headers,
+        json={"tickets": 2},
+    )
+
+    assert retry_response.status_code == 201
+
+    # Both responses must refer to the same booking.
+    assert retry_response.json()["id"] == first_booking["id"]
+
+    # Only two seats should have been deducted.
+    db_session.refresh(event)
+    assert event.available_seats == 8
+
+    # Exactly one booking should exist for this key.
+    booking_count = db_session.query(Booking).filter_by(
+        event_id=event.id,
+        idempotency_key="booking-request-001",
+    ).count()
+
+    assert booking_count == 1
+
+
+def test_idempotency_key_reuse_with_different_details_returns_409(
+    client, user_token, event, db_session
+):
+    headers = {
+        "Authorization": f"Bearer {user_token}",
+        "Idempotency-Key": "booking-request-002",
+    }
+
+    # First request books two tickets.
+    first_response = client.post(
+        f"/api/events/{event.id}/book",
+        headers=headers,
+        json={"tickets": 2},
+    )
+
+    assert first_response.status_code == 201
+
+    # Reuse the same key but request three tickets.
+    second_response = client.post(
+        f"/api/events/{event.id}/book",
+        headers=headers,
+        json={"tickets": 3},
+    )
+
+    assert second_response.status_code == 409
+    assert second_response.json()["detail"] == (
+        "Idempotency key already used with different booking details"
+    )
+
+    # The second request must not deduct additional seats.
+    db_session.refresh(event)
+    assert event.available_seats == 8
+
+    booking_count = db_session.query(Booking).filter_by(
+        event_id=event.id,
+        idempotency_key="booking-request-002",
+    ).count()
+
+    assert booking_count == 1

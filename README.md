@@ -1,54 +1,55 @@
-# Evently — Event Ticket Booking System
+# Evently — Event Ticket Booking Platform
 
 A full-stack event discovery and ticket booking application built with **FastAPI, PostgreSQL, SQLAlchemy, React, and Tailwind CSS**.
 
-Evently allows users to discover upcoming events, search using different filters, book tickets, and manage their bookings. Administrators can manage events, ticket inventory, and event categories through an admin dashboard.
-
----
+Evently allows users to discover upcoming events, search and filter listings, reserve tickets, complete simulated checkout, and manage their bookings. Administrators can manage events, categories, and ticket inventory through a protected dashboard.
 
 ## Features
 
 ### User Features
-- User registration and login with JWT authentication.
-- Role-based access control.
+- User registration and JWT-based login.
 - Browse upcoming events.
 - Search and filter events by name, venue, category, date, and ticket price.
-- Book multiple tickets based on seat availability.
+- Reserve multiple tickets based on available inventory.
+- Simulated checkout and payment processing.
 - View personal booking history.
-- Cancel bookings before the event starts.
+- Cancel eligible bookings.
 - Automatic seat restoration after successful cancellation.
 
 ### Admin Features
 - Create, update, and delete events.
 - Manage event categories.
-- Add additional seats to existing events.
-- Manage event inventory.
-- Protected admin dashboard.
+- Add seats to existing events.
+- Manage event inventory through a protected dashboard.
 
-### Backend Features
-- RESTful API built with FastAPI.
-- PostgreSQL database integration.
-- SQLAlchemy ORM.
+### Backend and Reliability
+- RESTful API using FastAPI.
+- PostgreSQL database with SQLAlchemy ORM.
 - Alembic database migrations.
-- JWT-based authentication.
-- Password hashing.
-- Input validation using Pydantic.
-- Transaction-safe booking operations.
-- Booking price snapshots.
-- Validation against duplicate event codes and invalid bookings.
+- Password hashing and JWT authentication.
+- Role-based access control.
+- Transaction-safe booking and checkout operations.
+- Idempotency protection for booking and checkout requests.
+- Database constraints for data integrity.
+- Concurrency tests to verify inventory handling and prevent overselling.
 
----
+### Payment Flow
+Evently currently uses a **mock payment system** for demonstration purposes.
+
+- Checkout creates a pending booking and payment.
+- Successful simulated payment confirms the booking.
+- Failed simulated payment cancels the booking and restores reserved seats.
+- No real payment gateway or actual money transfer is involved.
 
 ## Technology Stack
 
 | Layer | Technologies |
 |---|---|
-| Frontend | React 18, JavaScript, Tailwind CSS |
+| Frontend | React, JavaScript, Tailwind CSS |
 | Build Tool | Vite |
 | Routing | React Router |
 | HTTP Client | Axios |
-| Icons | Lucide React |
-| Backend | Python 3.14, FastAPI |
+| Backend | Python, FastAPI |
 | Database | PostgreSQL |
 | ORM | SQLAlchemy |
 | Migrations | Alembic |
@@ -57,115 +58,84 @@ Evently allows users to discover upcoming events, search using different filters
 | Frontend Testing | Vitest, React Testing Library |
 | Version Control | Git |
 
----
-
 ## Project Architecture
 
-The project follows a modular monolithic architecture.
+The application follows a modular monolithic architecture.
 
 ```text
-event-ticket-booking-system/
-|
-|-- backend/
-|   |-- app/
-|   |   |-- core/
-|   |   |-- models/
-|   |   |-- routers/
-|   |   |-- schemas/
-|   |   |-- services/
-|   |   |-- config.py
-|   |   |-- database.py
-|   |   |-- main.py
-|   |   |-- __init__.py
-|   |
-|   |-- alembic/
-|   |-- tests/
-|   |-- requirements.txt
-|   |-- .env.example
-|
-|-- frontend/
-|   |-- src/
-|   |   |-- components/
-|   |   |-- context/
-|   |   |-- pages/
-|   |   |-- services/
-|   |   |-- test/
-|   |   |-- App.jsx
-|   |
-|   |-- package.json
-|   |-- .env.example
-|
-|-- prompts/
-|   |-- README.md
-|
-|-- screenshots/
-|   |-- home.png
-|   |-- login.png
-|   |-- admin-dashboard.png
-|   |-- my-bookings.png
-|
-|-- .gitignore
-|-- .python-version
-|-- README.md
+evently-platform/
+├── backend/
+│   ├── app/
+│   │   ├── core/
+│   │   ├── models/
+│   │   ├── routers/
+│   │   ├── schemas/
+│   │   ├── services/
+│   │   ├── config.py
+│   │   ├── database.py
+│   │   └── main.py
+│   ├── alembic/
+│   │   └── versions/
+│   ├── tests/
+│   │   └── integration/
+│   ├── requirements.txt
+│   └── .env.example
+├── frontend/
+│   ├── src/
+│   │   ├── components/
+│   │   ├── context/
+│   │   ├── pages/
+│   │   ├── services/
+│   │   └── test/
+│   ├── package.json
+│   └── .env.example
+├── .gitignore
+├── .python-version
+└── README.md
 ```
 
-The frontend communicates with the backend through REST APIs. The backend handles authentication, authorization, business rules, database operations, and booking management.
-
----
-
 ## Prerequisites
-
-Install the following before running the application:
 
 - Python 3.14
 - Node.js and npm
 - PostgreSQL
 - Git
 
----
-
-## Local Setup and Installation
+## Local Setup
 
 ### 1. Clone the repository
 
 ```bash
-git clone https://github.com/YOUR_USERNAME/event-ticket-booking-system.git
-cd event-ticket-booking-system
+git clone https://github.com/Demodox/evently-platform.git
+cd evently-platform
 ```
 
 ### 2. Backend Setup
 
-Create and activate a Python virtual environment from the project root.
+From the project root, create and activate a virtual environment:
 
-**Windows PowerShell:**
+**Windows PowerShell**
 
 ```powershell
 uv venv
 .\venv\Scripts\Activate.ps1
 ```
 
-Alternatively, use Python's built-in virtual environment:
-
-```powershell
-py -3.14 -m venv venv
-.\venv\Scripts\Activate.ps1
-```
-
-Install backend dependencies:
+Install dependencies:
 
 ```powershell
 pip install -r backend/requirements.txt
 ```
 
-### 3. PostgreSQL Database Setup
+### 3. PostgreSQL Setup
 
-Start PostgreSQL and create a database named:
+Start PostgreSQL and create the application database:
 
 ```sql
 CREATE DATABASE event_booking;
 ```
 
-### 4. Configure Environment Variables
+### 4. Configure Backend Environment Variables
 
 Navigate to the backend directory:
 
@@ -174,7 +144,7 @@ cd backend
 Copy-Item .env.example .env
 ```
 
-Update `backend/.env`:
+Configure `backend/.env`:
 
 ```env
 DATABASE_URL=postgresql+psycopg://postgres:YOUR_PASSWORD@localhost:5432/event_booking
@@ -183,7 +153,7 @@ ACCESS_TOKEN_EXPIRE_MINUTES=60
 FRONTEND_ORIGIN=http://localhost:5173
 ```
 
-Replace the database username, password, and secret key with your own values.
+Replace the example database password and secret with your own values. Use a securely generated secret of at least 32 characters.
 
 Never commit your actual `.env` file.
 
@@ -195,31 +165,25 @@ From the backend directory:
 alembic upgrade head
 ```
 
-This applies the existing database migrations and creates the required tables.
+This applies the database migrations and creates the required schema.
 
-### 6. Start the Backend Server
+### 6. Start the Backend
 
 ```powershell
 uvicorn app.main:app --reload
 ```
 
-Backend URL:
+Backend: http://localhost:8000
 
-http://localhost:8000
+API documentation: http://localhost:8000/docs
 
-Interactive API documentation:
-
-http://localhost:8000/docs
-
-Health check:
-
-http://localhost:8000/health
+Health check: http://localhost:8000/health
 
 ### 7. Create an Admin Account
 
-Register an account through the application first.
+Register a normal user through the application first.
 
-Public registration creates a normal user account. To promote a trusted account to admin, execute the following SQL in PostgreSQL:
+To promote a trusted account to administrator, execute this SQL in PostgreSQL:
 
 ```sql
 UPDATE users
@@ -229,25 +193,13 @@ WHERE email = 'your-email@example.com';
 
 Log out and log in again to refresh the authenticated user information.
 
----
-
-## Frontend Setup
+### 8. Frontend Setup
 
 Open another terminal and navigate to the frontend directory:
 
 ```powershell
 cd frontend
-```
-
-Install dependencies:
-
-```powershell
 npm install
-```
-
-Create the frontend environment file:
-
-```powershell
 Copy-Item .env.example .env
 ```
 
@@ -257,23 +209,19 @@ Configure `frontend/.env`:
 VITE_API_URL=http://localhost:8000
 ```
 
-Start the development server:
+Start the frontend:
 
 ```powershell
 npm run dev
 ```
 
-Frontend URL:
+Frontend: http://localhost:5173
 
-http://localhost:5173
-
-The backend and frontend servers must both be running while using the application locally.
-
----
+Both backend and frontend servers must be running to use the application locally.
 
 ## API Endpoints
 
-All application APIs use the `/api` prefix.
+All application endpoints use the `/api` prefix.
 
 ### Authentication
 
@@ -309,56 +257,34 @@ All application APIs use the `/api` prefix.
 | POST | `/api/categories` | Admin |
 | DELETE | `/api/categories/{category_id}` | Admin |
 
----
+### Checkout and Payments
 
-## Booking Business Rules
+| Method | Endpoint | Access |
+|---|---|---|
+| POST | `/api/events/{event_id}/checkout` | Authenticated |
+| POST | `/api/payments/{payment_id}/process` | Authenticated |
 
-The application enforces the following rules:
+Checkout requires an `Idempotency-Key` header. Payment processing accepts a simulated `success` or `failure` outcome.
 
-1. Users cannot book more tickets than the available inventory.
-2. Users cannot book tickets for past events.
-3. Ticket quantities must be positive.
-4. The booking stores the ticket price at the time of purchase.
-5. Users can only cancel their own bookings.
+## Booking and Inventory Rules
+
+1. Ticket quantities must be positive.
+2. Users cannot reserve more tickets than available inventory.
+3. Past events cannot be booked.
+4. Booking records preserve the ticket price at reservation time.
+5. Users can only manage their own bookings.
 6. A booking cannot be cancelled more than once.
 7. Cancellation is not allowed after an event starts.
-8. Seats are restored when a booking is successfully cancelled.
+8. Successful cancellation restores the reserved seats.
 9. Event codes must be unique.
 10. Events with booking history cannot be deleted.
-11. Event inventory cannot be reduced below the number of already booked seats.
-12. Only administrators can manage events, categories, and seat inventory.
+11. Inventory cannot be reduced below the number of already booked seats.
+12. Only administrators can manage events, categories, and inventory.
+13. Idempotency protection prevents duplicate booking and checkout requests from creating duplicate reservations.
 
----
-
-## Screenshots
-
-The following screenshots demonstrate the application interface.
-
-### Home — Event Discovery
-
-![Home Page](screenshots/home.png)
-
-### Login
-
-![Login Page](screenshots/login.png)
-
-### Admin Dashboard
-
-![Admin Dashboard](screenshots/admin-dashboard.png)
-
-### My Bookings
-
-![My Bookings](screenshots/my-bookings.png)
-
----
-
-## Testing and Test Report
-
-The project includes backend API and business-logic tests, along with frontend component tests.
+## Testing
 
 ### Backend Tests
-
-Testing framework: **Pytest**
 
 Run from the backend directory:
 
@@ -366,40 +292,36 @@ Run from the backend directory:
 python -m pytest -v
 ```
 
-Latest test results:
+The backend test suite includes:
+- Authentication and authorization.
+- Event and category management.
+- Booking and cancellation.
+- Payment processing.
+- Inventory validation.
+- PostgreSQL concurrency and idempotency integration tests.
+
+**Latest verified result:**
 
 ```text
-46 passed, 1 warning
+60 passed, 1 warning
 ```
 
-Test coverage by module:
-
-| Test Module | Tests Passed |
-|---|---:|
-| Authentication | 4 |
-| Bookings | 11 |
-| Categories | 7 |
-| Events | 24 |
-| **Total** | **46** |
-
 ### Frontend Tests
-
-Testing frameworks: **Vitest and React Testing Library**
 
 Run from the frontend directory:
 
 ```powershell
-npm test -- --run
+npm run test -- --run
 ```
 
-Latest test results:
+**Latest verified result:**
 
 ```text
-Test Files  2 passed (2)
-Tests       6 passed (6)
+Test Files  3 passed (3)
+Tests       10 passed (10)
 ```
 
-Frontend tests cover login form rendering, successful login, failed login, and role-based navigation and profile dropdown behavior.
+Frontend tests cover navigation, login, and event discovery and checkout interactions.
 
 ### Production Build
 
@@ -409,94 +331,12 @@ Run:
 npm run build
 ```
 
-Latest result:
+**Latest verified result:**
 
 ```text
 vite v6.4.6 building for production...
-✓ 1650 modules transformed.
-✓ built successfully
+1650 modules transformed.
+Build successful.
 ```
 
-### Test Summary
-
-| Verification | Result |
-|---|---|
-| Backend automated tests | 46 passed |
-| Frontend automated tests | 6 passed |
-| Frontend production build | Successful |
-
-The backend test run reported one non-blocking Starlette deprecation warning related to HTTPX integration.
-
-These results represent the latest local verification performed during development.
-
----
-
-## Test-Driven Development Approach
-
-The project was developed using a test-driven development workflow:
-
-1. Identify a requirement or business rule.
-2. Write a test for the expected behavior.
-3. Run the test to verify the current behavior.
-4. Implement the required functionality.
-5. Run the test again.
-6. Refactor and verify that existing tests still pass.
-
-Backend tests cover authentication, event management, category management, booking validation, cancellation, permissions, and inventory updates.
-
-Frontend tests cover important authentication and navigation interactions.
-
----
-
-## My AI Usage
-
-AI tools were used as development assistants throughout this assessment.
-
-**Tool used:** ChatGPT
-
-### How AI Assisted
-
-- Discussing project requirements and application architecture.
-- Planning the backend API structure and database models.
-- Understanding FastAPI, SQLAlchemy, PostgreSQL, and Alembic.
-- Reviewing authentication and authorization implementation.
-- Understanding booking validation and inventory management.
-- Debugging implementation and configuration issues.
-- Developing and improving automated tests.
-- Implementing and refining React components.
-- Understanding frontend testing with Vitest and React Testing Library.
-- Preparing project documentation and setup instructions.
-
-### My Contribution and Verification
-
-I used AI as an assistant rather than treating generated code as automatically correct.
-
-I worked through the implementation step by step, ran the application locally, tested API behavior, reviewed errors, made changes, and verified the final results using automated tests and the production build.
-
-The final implementation and behavior were checked in the local development environment.
-
-### Original AI Conversation History
-
-The `prompts/` directory contains the original AI conversation history or public share links used during this assessment.
-
-These conversations document the development process and AI assistance.
-
----
-
-## Future Improvements
-
-Potential improvements include:
-
-- Email confirmation and booking notifications.
-- Payment gateway integration.
-- Event pagination and advanced sorting.
-- Deployment with a production database.
-- More frontend component and integration tests.
-- Automated CI/CD pipeline.
-
----
-
-## License
-
-This project was developed as part of a technical assessment.
-
+The backend

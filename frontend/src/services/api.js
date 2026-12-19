@@ -26,7 +26,37 @@ export const login = (payload) => {
     },
   });
 };
-export const bookEvent = (id, tickets) => api.post(`/api/events/${id}/book`, { tickets });
+export const bookEvent = (id, tickets) => {
+  const idempotencyKey = crypto.randomUUID();
+
+  return api.post(
+    `/api/events/${id}/book`,
+    { tickets },
+    {
+      headers: {
+        "Idempotency-Key": idempotencyKey,
+      },
+    }
+  );
+};
+
+export const createCheckout = (id, tickets) => {
+  const idempotencyKey = crypto.randomUUID();
+
+  return api.post(
+    `/api/events/${id}/checkout`,
+    { tickets },
+    {
+      headers: {
+        "Idempotency-Key": idempotencyKey,
+      },
+    }
+  );
+};
+
+export const processMockPayment = (paymentId, outcome) =>
+  api.post(`/api/payments/${paymentId}/process`, { outcome });
+
 export const getMyBookings = () => api.get("/api/bookings/me");
 export const cancelBooking = (id) => api.post(`/api/bookings/${id}/cancel`);
 export const createEvent = (payload) => api.post("/api/events", payload);
